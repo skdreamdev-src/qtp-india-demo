@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantitative Trading Strategy with Backtesting and Live Broker Integration for the Indian Market</title>
+<meta name="claude:search" content="A dark, scrolling research report for an algorithmic trading platform built for the NSE stock market. Visitors scroll through the architecture, market regime charts, strategy selection, backtest equity and drawdown curves, Indian trading costs, validation tests, risk rules and a paper-trading monitor. It resembles a quant fund tearsheet or a trading dashboard landing page.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<nav class="nav" id="nav">
+  <a class="brand" href="#top"><span class="brand-mark">Q</span><span>QTP India<small>Quant Trading Platform · NSE</small></span></a>
+  <div class="nav-links">
+    <a href="#architecture">Architecture</a>
+    <a href="#regimes">Regimes</a>
+    <a href="#selection">Selection</a>
+    <a href="#backtest">Backtest</a>
+    <a href="#costs">Costs</a>
+    <a href="#validation">Validation</a>
+    <a href="#risk">Risk</a>
+    <a href="#live">Live</a>
+  </div>
+  <div class="nav-right">
+    <span class="pill"><span class="dot" id="mktDot"></span><span id="mktText">NSE</span></span>
+    <span class="pill mono" id="istClock">--:--:-- IST</span>
+    <span class="pill"><span class="dot good"></span>Paper mode</span>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero" id="top">
+  <canvas id="heroCanvas"></canvas>
+  <div class="hero-inner">
+    <div class="eyebrow rv"><span class="dot good"></span> Research report · NSE equities · run <span class="mono" id="heroRun">…</span></div>
+    <h1 class="rv d1">One codebase from <span class="grad">research to live</span> on Indian markets.</h1>
+    <p class="lead rv d2">Regime-aware strategy selection, portfolio risk, realistic Indian costs, and broker-independent execution. Every number on this page comes from a reproducible run.</p>
+    <div class="hero-steps rv d3">
+      <span><b>01</b>Research</span><span><b>02</b>Backtest</span><span><b>03</b>Validate</span><span><b>04</b>Paper trade</span><span><b>05</b>Go live</span>
+    </div>
+    <div class="kpis rv d4">
+      <div class="kpi"><div class="label">Net CAGR</div><div class="value" data-count="cagr">0</div><div class="sub" id="kCagrSub"></div></div>
+      <div class="kpi"><div class="label">Max drawdown</div><div class="value" data-count="mdd">0</div><div class="sub" id="kMddSub"></div></div>
+      <div class="kpi"><div class="label">Walk-forward OOS Sharpe</div><div class="value" data-count="oos">0</div><div class="sub">parameters picked on past data only</div></div>
+      <div class="kpi"><div class="label">Trades</div><div class="value" data-count="trades">0</div><div class="sub" id="kTradesSub"></div></div>
+      <div class="kpi"><div class="label">Total Indian charges</div><div class="value" data-count="costs">0</div><div class="sub" id="kCostSub"></div></div>
+    </div>
+    <div class="hero-note rv d4" id="heroNote"></div>
+  </div>
+</header>
+
+<!-- ARCHITECTURE -->
+<section class="block" id="architecture">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">01 / ARCHITECTURE</div><h2>Modular. Broker-independent.<br>Every layer swappable.</h2></div>
+    <p>Strategies only produce signals. Risk sizes them. The execution layer talks to one common broker interface, so moving from paper to FYERS to Zerodha is a config change, not a rewrite.</p>
+  </div>
+  <div class="card arch rv">
+    <div class="arch-row">
+      <div class="arch-line"></div><div class="packet"></div><div class="packet p2"></div><div class="packet p3"></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div><h4>Data layer</h4><p>NSE OHLCV + India VIX, corporate-action adjusted, quality checks.</p><code>qtp/data.py · SQLite → MySQL</code></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg></div><h4>Regime classifier</h4><p>NIFTY trend + VIX level, hysteresis so labels don't flicker.</p><code>qtp/regime.py</code></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></div><h4>Strategy plugins</h4><p>Signals only. Add a strategy = add one class.</p><code>qtp/strategies.py</code></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h6"/><circle cx="18" cy="16" r="3"/></svg></div><h4>Strategy selector</h4><p>Regime → active strategies + capital budget per strategy.</p><code>qtp/selector.py</code></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10V6z"/></svg></div><h4>Risk manager</h4><p>Sizing, heat, exposure caps, pre-trade gate, kill switch.</p><code>qtp/risk.py</code></div>
+      <div class="node"><div class="n-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 6l6 6-6 6"/></svg></div><h4>Execution + monitor</h4><p>Order routing, fills, P&amp;L, mobile alerts, audit log.</p><code>qtp/brokers.py</code></div>
+    </div>
+    <div class="brokers">
+      <div class="broker"><div class="b-logo">P</div><div><b>Paper broker</b><span>same fills + charges as backtest</span></div></div>
+      <div class="broker"><div class="b-logo">F</div><div><b>FYERS adapter</b><span>API v3 · needs client keys</span></div></div>
+      <div class="broker"><div class="b-logo">Z</div><div><b>Zerodha adapter</b><span>Kite Connect · daily token</span></div></div>
+      <div class="broker"><div class="b-logo">S</div><div><b>Sahi adapter</b><span>pending broker API spec</span></div></div>
+    </div>
+    <div class="modes">
+      <div class="mode"><b>Backtest</b><p>Daily bars, next-open fills, slippage, full Indian charges.</p></div>
+      <div class="mode"><b>Paper</b><p>Live prices, simulated fills, same risk gate as live.</p></div>
+      <div class="mode"><b>Live</b><p>Same strategy code. Static IP, order tagging, kill switch on.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- REGIMES -->
+<section class="block" id="regimes">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">02 / MARKET REGIMES</div><h2>The market is not one market.</h2></div>
+    <p>Each day is labelled from data known at that close: NIFTY trend vs its 200-day average plus India VIX. Stress is entered fast and left slowly, so the label doesn't flicker.</p>
+  </div>
+  <div class="grid g-21">
+    <div class="card rv">
+      <div class="card-head"><div><h3>NIFTY 50 by regime</h3><div class="sub">Shaded bands = classifier label · lower panel = India VIX</div></div>
+        <div class="legend" id="regLegend"></div></div>
+      <div class="chart tall" id="chRegime"></div>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="regime-now rv d1"><span class="sw" id="regNowSw"></span><div><div class="muted" style="font-size:12px">Current regime (last close)</div><b id="regNow">…</b></div></div>
+      <div class="card rv d2">
+        <h3>Regime statistics</h3><div class="sub">NIFTY behaviour inside each regime</div>
+        <table style="margin-top:10px"><thead><tr><th>Regime</th><th class="r">Days</th><th class="r">Episodes</th><th class="r">NIFTY ann. ret</th><th class="r">Vol</th></tr></thead><tbody id="regTable"></tbody></table>
+      </div>
+      <div class="card rv d3"><h3 style="font-size:14px">Research note</h3><div class="sub" style="margin-top:6px;line-height:1.55">NIFTY returns were <b style="color:var(--text-primary)">higher after stress than in calm bull phases</b>. Dips got bought. So the selector does not dump the core in stress. It stops adding new money instead.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- SELECTION -->
+<section class="block" id="selection">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">03 / DYNAMIC STRATEGY SELECTION</div><h2>Evidence decides which<br>strategy gets capital.</h2></div>
+    <p>Every strategy is run alone through every regime, after costs. The selector only funds what the evidence supports. Two of the four were rejected.</p>
+  </div>
+  <div class="grid g-2">
+    <div class="card rv">
+      <div class="card-head"><div><h3>Sharpe by strategy × regime</h3><div class="sub">Each strategy alone, net of all charges · blue = beats the 6.5% risk-free rate, red = worse</div></div></div>
+      <div class="chart" id="chEvidence"></div>
+    </div>
+    <div class="card rv d1">
+      <div class="card-head"><div><h3>Capital budget per regime</h3><div class="sub">Share of equity each strategy may use · the rest stays in a liquid ETF</div></div>
+        <div class="legend"><span><i class="sq" style="background:var(--series-1)"></i>Core trend</span><span><i class="sq" style="background:var(--series-2)"></i>Mean reversion</span><span><i class="sq" style="background:#2b313b"></i>Cash</span></div></div>
+      <div id="budgetBars" style="margin-top:22px"></div>
+    </div>
+  </div>
+  <div class="grid g-4" style="margin-top:18px" id="stratCards"></div>
+</section>
+
+<!-- BACKTEST -->
+<section class="block" id="backtest">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">04 / BACKTEST REPORT</div><h2>Equity, drawdown, every month.</h2></div>
+    <p id="btIntro">Rs 10,00,000 start. Signals at the close, fills at the next open. Slippage and every Indian charge included.</p>
+  </div>
+  <div class="card rv">
+    <div class="card-head"><div><h3>Equity curve</h3><div class="sub">Portfolio value in rupees</div></div>
+      <div style="display:flex;gap:16px;align-items:center"><div class="legend"><span><i style="background:var(--series-1)"></i>QTP portfolio (net)</span><span><i style="background:var(--series-2)"></i>NIFTY 50 (price)</span><span><i style="background:var(--series-3)"></i>Same 12 stocks, buy &amp; hold</span></div>
+      <div class="seg" id="scaleSeg"><button class="on" data-v="value">Linear</button><button data-v="log">Log</button></div></div></div>
+    <div class="chart tall" id="chEquity"></div>
+  </div>
+  <div class="grid g-2" style="margin-top:18px">
+    <div class="card rv">
+      <div class="card-head"><div><h3>Drawdown</h3><div class="sub">Fall from the previous peak</div></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>QTP</span><span><i style="background:var(--series-2)"></i>NIFTY 50</span></div></div>
+      <div class="chart" id="chDD" style="height:470px"></div>
+    </div>
+    <div class="card rv d1">
+      <h3>Performance summary</h3><div class="sub">Sharpe and Sortino use a 6.5% risk-free rate</div>
+      <table style="margin-top:8px"><thead><tr><th>Metric</th><th class="r">QTP</th><th class="r">NIFTY 50</th><th class="r">12-stock B&amp;H</th></tr></thead><tbody id="metricTable"></tbody></table>
+    </div>
+  </div>
+  <div class="card rv" style="margin-top:18px">
+    <div class="card-head"><div><h3>Monthly returns</h3><div class="sub">Net of charges · blue = gain, red = loss</div></div></div>
+    <div class="chart" id="chMonthly" style="height:400px"></div>
+  </div>
+  <div class="grid g-12" style="margin-top:18px">
+    <div class="card rv">
+      <h3>Trade return distribution</h3><div class="sub">Net return per trade, all strategies</div>
+      <div class="chart short" id="chHist"></div>
+    </div>
+    <div class="card rv d1">
+      <h3>Latest trades</h3><div class="sub">From the trade log (full CSV in reports/)</div>
+      <table style="margin-top:8px"><thead><tr><th>Symbol</th><th>Strategy</th><th>Entry</th><th>Exit</th><th class="r">Days</th><th>Exit reason</th><th class="r">Net P&amp;L</th><th class="r">Return</th></tr></thead><tbody id="tradeTable"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- COSTS -->
+<section class="block" id="costs">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">05 / REALISTIC INDIAN COSTS</div><h2>STT, stamp duty, GST.<br>Nothing left out.</h2></div>
+    <p>Most backtests ignore charges. On NSE delivery trades they are large: STT alone is 0.1% on each side. Every rate is a config value, so a broker or rule change is one edit.</p>
+  </div>
+  <div class="grid g-4" id="costTiles"></div>
+  <div class="grid g-2" style="margin-top:18px">
+    <div class="card rv">
+      <h3>Where the money went</h3><div class="sub">Total charges over the full backtest, in rupees</div>
+      <div class="chart" id="chCosts"></div>
+    </div>
+    <div class="card rv d1">
+      <div class="card-head"><div><h3>With vs without costs</h3><div class="sub">Same signals. The gap is what reality charges.</div></div>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Net</span><span><i style="background:var(--series-2)"></i>Frictionless</span></div></div>
+      <div class="chart" id="chFriction"></div>
+    </div>
+  </div>
+</section>
+
+<!-- VALIDATION -->
+<section class="block" id="validation">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">06 / VALIDATION</div><h2>Is it real, or curve-fit?</h2></div>
+    <p>Four independent checks. No profit promises. The report shows the weak spots too.</p>
+  </div>
+  <div class="grid g-4" id="valTiles"></div>
+  <div class="grid g-2" style="margin-top:18px">
+    <div class="card rv">
+      <div class="card-head"><div><h3>Walk-forward: in-sample vs out-of-sample</h3><div class="sub">Each year: parameters chosen on the 3 years before, then traded blind</div></div>
+        <div class="legend"><span><i class="sq" style="background:var(--series-1)"></i>In-sample</span><span><i class="sq" style="background:var(--series-2)"></i>Out-of-sample</span></div></div>
+      <div class="chart" id="chWF"></div>
+    </div>
+    <div class="card rv d1">
+      <div class="card-head"><div><h3>Monte Carlo: next 12 months</h3><div class="sub" id="mcSub">Block bootstrap of daily returns</div></div>
+        <div class="legend"><span><i class="sq" style="background:rgba(51,140,237,.25)"></i>5–95%</span><span><i class="sq" style="background:rgba(51,140,237,.5)"></i>25–75%</span><span><i style="background:var(--series-1)"></i>Median</span></div></div>
+      <div class="chart" id="chMC"></div>
+    </div>
+  </div>
+  <div class="grid g-2" style="margin-top:18px">
+    <div class="card rv">
+      <h3>Simulated max drawdown</h3><div class="sub">Distribution across Monte Carlo paths</div>
+      <div class="chart short" id="chMDD"></div>
+    </div>
+    <div class="card rv d1">
+      <h3>Trial ledger</h3><div class="sub">Every parameter set tested is counted. It feeds the Deflated Sharpe and PBO.</div>
+      <table style="margin-top:8px"><thead><tr><th>Parameter set</th><th class="r">Sharpe</th><th class="r">CAGR</th></tr></thead><tbody id="gridTable"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- RISK -->
+<section class="block" id="risk">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">07 / PORTFOLIO RISK</div><h2>Risk first, signals second.</h2></div>
+    <p>The same risk code sizes backtest trades and guards live orders. A rejected order never reaches the broker.</p>
+  </div>
+  <div class="grid g-4" id="riskTiles"></div>
+  <div class="card rv" style="margin-top:18px">
+    <h3>Gross exposure over time</h3><div class="sub">Share of equity invested. The rest earns the liquid-ETF rate.</div>
+    <div class="chart short" id="chExposure"></div>
+  </div>
+</section>
+
+<!-- LIVE -->
+<section class="block" id="live">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">08 / REAL-TIME MONITOR</div><h2>Paper first. Live when proven.</h2></div>
+    <p>Positions, orders, risk-gate decisions, and a kill switch on one screen. Shown here in paper mode with simulated ticks.</p>
+  </div>
+  <div class="bstat rv">
+    <div class="card"><b>Paper broker</b><div class="st"><span class="dot good"></span>Connected · simulated feed</div></div>
+    <div class="card"><b>FYERS</b><div class="st"><span class="dot warn"></span>Adapter ready · awaiting API keys</div></div>
+    <div class="card"><b>Zerodha</b><div class="st"><span class="dot warn"></span>Adapter ready · awaiting API keys</div></div>
+    <div class="card"><b>Sahi</b><div class="st"><span class="dot"></span>Waiting for broker API spec</div></div>
+  </div>
+  <div class="live">
+    <div class="card rv">
+      <div class="card-head"><div><h3>Open positions</h3><div class="sub">Book carried from the last backtest day · LTP simulated</div></div>
+        <div style="text-align:right"><div class="muted" style="font-size:12px">Unrealised P&amp;L</div><div class="pnl-big num" id="livePnl">Rs 0</div></div></div>
+      <table><thead><tr><th>Symbol</th><th>Strategy</th><th class="r">Qty</th><th class="r">Avg</th><th class="r">LTP</th><th class="r">Exit / stop</th><th class="r">P&amp;L</th></tr></thead><tbody id="posTable"></tbody></table>
+    </div>
+    <div class="card rv d1">
+      <div class="card-head"><div><h3>Order &amp; risk log</h3><div class="sub">Every decision is written to an audit log</div></div><button class="kill" id="killBtn">Kill switch</button></div>
+      <div class="term" id="term"></div>
+    </div>
+  </div>
+</section>
+
+<!-- PASSPORT + DATA -->
+<section class="block" id="passport">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">09 / REPRODUCIBILITY</div><h2>Same inputs, same numbers.<br>Every time.</h2></div>
+    <p>Each run gets a passport: the hash of the exact data rows, the config, and the code. Re-run it next year and you get the same result to the rupee.</p>
+  </div>
+  <div class="passport">
+    <div class="card rv">
+      <h3>Backtest passport</h3><div class="sub">Printed on every report</div>
+      <dl class="pp-grid" id="ppGrid" style="margin-top:14px"></dl>
+      <div class="cmd" id="ppCmd"></div>
+    </div>
+    <div class="card rv d1">
+      <h3>Data quality check</h3><div class="sub">Run before every backtest. Bad data never reaches a strategy.</div>
+      <table style="margin-top:8px"><thead><tr><th>Symbol</th><th class="r">Bars</th><th class="r">Filled</th><th class="r">Off-calendar</th><th class="r">&gt;20% moves</th><th>Status</th></tr></thead><tbody id="dqTable"></tbody></table>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section class="block" id="roadmap">
+  <div class="sec-head rv">
+    <div><div class="sec-kicker">10 / ROADMAP</div><h2>Built to grow past cash equities.</h2></div>
+    <p>The instrument, cost model, and broker layers are separate, so F&amp;O and MCX are added modules, not a new system.</p>
+  </div>
+  <div class="road">
+    <div class="card rv"><span class="chip now"><i style="background:var(--good)"></i>This demo</span><div class="ph">PHASE 1</div><h4>NSE equities &amp; indices</h4><p>Data, regimes, 4 strategies, backtest, validation, paper broker.</p></div>
+    <div class="card rv d1"><div class="ph">PHASE 2</div><h4>Live execution</h4><p>FYERS / Zerodha adapters, static-IP VPS, alerts, daily reports.</p></div>
+    <div class="card rv d2"><div class="ph">PHASE 3</div><h4>Futures &amp; options</h4><p>Lot sizes, expiries, margin model, Greeks-aware risk, F&amp;O charges.</p></div>
+    <div class="card rv d3"><div class="ph">PHASE 4</div><h4>MCX commodities</h4><p>Contract rollover, commodity CTT, session timings, new regime inputs.</p></div>
+  </div>
+</section>
+
+<footer>
+  <div>QTP India · research demo · <span id="ftRun" class="mono"></span></div>
+  <div>Backtest results are hypothetical and do not guarantee future returns. Not investment advice.</div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
